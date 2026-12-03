@@ -1,117 +1,221 @@
-# 守望同行 · Overwatch Archive
+# 守望同行 · 守望先锋英雄档案（全栈版）
 
-一个纯静态的守望先锋粉丝向英雄档案站，以“英雄叙事”的方式重新组织英雄、地图、模式、世界观与资讯内容。项目是课程设计作品，非官方站点，仅用于学习与展示。
+基于前后端分离架构的守望先锋粉丝向档案系统：前端负责页面展示与交互，后端提供 RESTful API、用户认证、收藏/评论数据与后台内容管理。
 
-## 项目亮点
-
-- 无需构建工具：原生 HTML / CSS / JavaScript，直接部署到任意静态服务器。
-- Hash 路由：首页、英雄、地图、模式、世界观、资讯、关于各自独立成页，支持浏览器前进/后退。
-- 数据规模：54 位英雄、43 张地图、5 种玩法、7 个纪元、8 个竞技段位。
-- 交互功能：职责/地图类型筛选、英雄搜索、英雄收藏（`localStorage`）、标签页切换、图片灯箱、CG 弹窗、移动端全屏菜单。
-- 视觉系统：深空冷色 + 橙色强调的电影感排版，桌面端与移动端均有适配。
+- 首页：影视风长滚动概览
+- 独立专题页：英雄（54）、地图（43）、模式、世界观、资讯
+- 用户系统：注册 / 登录 / JWT 认证 / bcrypt 密码加密
+- 互动功能：收藏同步数据库、英雄评论（默认待审核）、评论点赞
+- 后台管理：英雄 / 地图 / 资讯增删改查、评论审核、用户管理、图片上传
 
 ## 图片示范
 
-### 首页首屏
+### 前台首页（数据库驱动）
 
-![首页首屏](docs/screenshots/home.png)
+![前台首页](docs/screenshots/fullstack-home.png)
 
-首页以大幅英雄影像和六个内容入口作为档案总览，向下滚动可查看英雄群像、战场、模式与世界观概览。
+首页保持原有影视风视觉，右上角新增账号入口；前端启动时通过 `/api/heroes`、`/api/maps`、`/api/news` 获取数据库数据，后端不可用时自动回退到静态数据。
 
-### 英雄列表：筛选与搜索
+### 登录 / 注册弹窗
 
-![英雄列表](docs/screenshots/heroes.png)
+![登录注册](docs/screenshots/fullstack-login.png)
 
-按重装 / 输出 / 支援筛选英雄，支持中英文名、英文名与 ID 搜索，也可以切换到“收藏”视图。
+使用 JWT + bcrypt 实现账号体系，登录状态保存在浏览器本地，收藏和评论会与数据库同步。
 
-### 英雄详情：档案标签页
+### 英雄详情与数据库评论
 
-![猎空英雄档案](docs/screenshots/hero-detail.png)
+![评论功能](docs/screenshots/fullstack-comments.png)
 
-点击英雄卡片进入独立档案页，包含背景、技能、语音、皮肤四个标签页，点击头图可放大查看。
+登录后可在英雄档案页发表评论；新评论默认为“审核中”，点赞、删除与评论计数都会写入数据库。
 
-### 战场地图：分类与卡片
+### 后台管理概览
 
-![战场地图](docs/screenshots/maps.png)
+![后台概览](docs/screenshots/fullstack-admin-dashboard.png)
 
-地图按推车、占点、攻防、混合、机动推进、闪点与交锋分类；点击卡片查看地图要点。
+后台首页展示英雄、地图、资讯、用户、收藏、评论等实时统计，数据来自 `/api/admin/stats`。
 
-### 游戏模式与段位
+### 后台评论审核
 
-![游戏模式](docs/screenshots/modes.png)
+![评论审核](docs/screenshots/fullstack-admin-comments.png)
 
-模式页展示五种玩法、竞技段位阶梯和核心规则说明。
+管理员可以审核、拒绝或删除评论，实现前台内容与后台管理的闭环。
 
-### 世界观纪元
-
-![世界观](docs/screenshots/lore.png)
-
-世界观页以时间轴呈现从智械危机到英雄归来的编年史，并提供阵营卡片与 CG 影像入口。
-
-### 资讯列表
-
-![资讯](docs/screenshots/news.png)
-
-资讯按时间倒序排列，点击条目可在弹窗中阅读完整内容。
+更多前台页面截图：[首页](docs/screenshots/home.png) · [英雄列表](docs/screenshots/heroes.png) · [英雄详情](docs/screenshots/hero-detail.png) · [地图](docs/screenshots/maps.png) · [模式](docs/screenshots/modes.png) · [世界观](docs/screenshots/lore.png) · [资讯](docs/screenshots/news.png)
 
 ## 技术栈
 
 | 层次 | 技术 |
 | --- | --- |
-| 结构 | HTML5 |
-| 样式 | CSS3（变量、Grid、Flexbox、媒体查询、动画） |
-| 交互 | 原生 JavaScript（ES5 语法 + 少量 ES6 API） |
-| 路由 | `location.hash` + `hashchange` |
-| 数据 | `js/data.js`、`js/full-data.js` 静态数据 |
-| 图片 | `assets/heroes/`、`assets/maps/` 本地 JPG |
+| 前端 | 原生 HTML / CSS / JavaScript、Hash Router、Fetch API |
+| 后端 | Node.js、Express 4 |
+| 数据库 | SQLite（Node.js 内置 `node:sqlite`，无需原生编译） |
+| 认证 | JWT（jsonwebtoken）+ bcryptjs |
+| 上传 | Multer（本地 `server/uploads`） |
+| 部署 | Docker / Docker Compose、Nginx 反向代理、PM2 |
 
 ## 目录结构
 
 ```text
 overwatch-archive/
-├── index.html             # 页面结构与所有独立视图
+├── index.html              # 前台单页入口（hash 路由）
+├── admin.html              # 后台管理入口
 ├── css/
-│   └── style.css          # 视觉系统与响应式样式
+│   ├── style.css           # 站点视觉系统
+│   ├── app-fullstack.css   # 账号 / 评论 / 提示样式
+│   └── admin.css           # 后台管理样式
 ├── js/
-│   ├── data.js            # 基础数据（ heroes / maps / modes 等 ）
-│   ├── full-data.js       # OverFast 扩展数据
-│   └── app.js             # 路由、渲染与交互逻辑
-├── assets/
-│   ├── home.jpg           # 首页头图
-│   ├── lore.jpg           # 世界观背景
-│   ├── heroes/            # 英雄官方影像（54 张）
-│   └── maps/              # 地图影像（41 张）
-├── docs/
-│   └── screenshots/       # README 示范截图
-└── README.md
+│   ├── data.js             # 精修英雄 / 地图 / 模式 / 时间线 / 资讯
+│   ├── full-data.js        # 全英雄 / 全地图扩展数据
+│   ├── api.js              # API 客户端（登录、收藏、评论、后台）
+│   ├── app.js              # 前台交互与路由
+│   └── admin.js            # 后台管理交互
+├── assets/                 # 本地英雄 / 地图 / 首页图片
+├── server/
+│   ├── app.js              # Express 入口（静态托管 + API）
+│   ├── db.js               # SQLite 连接与建表
+│   ├── seed.js             # 种子数据（从 js/data.js 读取）
+│   ├── middleware/auth.js  # JWT / 管理员中间件
+│   ├── routes/             # auth / heroes / maps / news / favorites / comments / admin
+│   ├── data/ow.db          # SQLite 数据库（运行时生成）
+│   └── uploads/            # 上传图片（运行时生成）
+├── Dockerfile
+├── docker-compose.yml
+└── nginx.conf
 ```
 
 ## 本地运行
 
-推荐使用本地静态服务器，避免部分浏览器对 `file://` 协议的图片或脚本限制：
+要求：Node.js >= 22.5（推荐 24 LTS 及以上，使用内置 `node:sqlite`）。
 
 ```bash
-cd overwatch-archive
-python -m http.server 4173
+cd server
+npm install
+npm start
 ```
 
-然后打开 <http://127.0.0.1:4173/>。
+打开：
 
-也可以直接双击 `index.html` 打开，项目没有依赖安装或构建步骤。
+- 前台：<http://localhost:3000/>
+- 后台：<http://localhost:3000/admin.html>
+- 健康检查：<http://localhost:3000/api/health>
 
-## 部署到 GitHub Pages
+首次启动会自动建表并写入种子数据（54 英雄 / 43 地图 / 6 条资讯）与管理员账号。
 
-1. 将本项目推送到 GitHub 仓库。
-2. 进入仓库 `Settings` → `Pages`。
-3. `Source` 选择 `Deploy from a branch`，分支选择 `main`，目录选择 `/ (root)`。
-4. 保存后等待部署完成，访问 `https://<用户名>.github.io/<仓库名>/`。
+默认管理员：`admin` / `admin123`（可在 `server/.env` 中修改）。
 
-项目使用相对路径引用资源，可以直接部署在仓库子路径下。
+### 环境变量（server/.env）
 
-## 数据来源与声明
+```ini
+PORT=3000
+JWT_SECRET=请替换为随机长字符串
+DB_FILE=./data/ow.db
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=admin123
+CORS_ORIGIN=*
+```
 
-- 英雄与地图扩展数据来自 [OverFast API](https://overfast-api.tekrop.fr/)。
-- 英雄与地图影像来自守望先锋官方素材及 OverFast 公共接口，已下载到 `assets/` 以保证离线可用。
-- 部分地图暂无官方截图，页面使用设计化占位封面。
-- CG 影像通过 YouTube 嵌入，需要联网访问。
-- 本项目为非商业课程作业，守望先锋及相关素材版权归暴雪娱乐所有。
+### 重新导入种子数据
+
+```bash
+cd server
+npm run seed        # 等价于 node seed.js --force
+```
+
+> 种子只重置英雄 / 地图 / 资讯，保留用户、收藏与评论。
+
+## API 一览
+
+所有需要登录的接口使用请求头：`Authorization: Bearer <token>`。
+
+### 认证
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/auth/register` | 注册 `{ username, password }` |
+| POST | `/api/auth/login` | 登录，返回 `{ token, user }` |
+| GET | `/api/auth/me` | 当前用户（需登录） |
+
+### 内容（公开读取，写入需管理员）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/heroes?role=&q=&page=&pageSize=` | 英雄列表（分页 / 搜索 / 职责筛选） |
+| GET | `/api/heroes/:id` | 英雄详情 |
+| POST / PUT / DELETE | `/api/heroes` / `/api/heroes/:id` | 管理端增删改 |
+| GET | `/api/maps?type=&q=&page=&pageSize=` | 地图列表 |
+| GET | `/api/maps/:id` | 地图详情 |
+| POST / PUT / DELETE | `/api/maps` / `/api/maps/:id` | 管理端增删改 |
+| GET | `/api/news?page=&pageSize=` | 资讯列表 |
+| POST / PUT / DELETE | `/api/news` / `/api/news/:id` | 管理端增删改 |
+
+### 收藏与评论
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/favorites` | 我的收藏（需登录） |
+| POST | `/api/favorites` | 添加收藏 `{ heroId }` |
+| DELETE | `/api/favorites/:heroId` | 取消收藏 |
+| GET | `/api/comments/:heroId` | 评论列表（含点赞数；登录后可见自己的待审评论） |
+| POST | `/api/comments` | 发表评论 `{ heroId, content }`，默认 `pending` |
+| POST | `/api/comments/:id/like` | 点赞 / 取消点赞 |
+| DELETE | `/api/comments/:id` | 删除自己的评论（管理员可删任意） |
+
+### 后台（需管理员）
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/admin/stats` | 概览统计 |
+| GET | `/api/admin/users` | 用户列表 |
+| PUT | `/api/admin/users/:id/role` | 修改角色 `{ role }` |
+| DELETE | `/api/admin/users/:id` | 删除用户及其数据 |
+| GET | `/api/admin/comments?status=` | 评论审核列表 |
+| PUT | `/api/admin/comments/:id/status` | 审核 `{ status: pending/approved/rejected }` |
+| POST | `/api/admin/upload` | 图片上传（multipart，字段名 `file`） |
+
+## 数据库表
+
+| 表 | 作用 |
+| --- | --- |
+| `users` | 用户账号（密码 bcrypt 哈希、角色 user/admin） |
+| `heroes` | 英雄资料（技能与配色以 JSON 存储） |
+| `maps` | 地图资料（要点提示 JSON） |
+| `news` | 资讯文章 |
+| `favorites` | 用户收藏（user_id + hero_id 唯一） |
+| `comments` | 用户评论（pending / approved / rejected） |
+| `likes` | 评论点赞（comment_id + user_id 唯一） |
+
+## 部署
+
+### Docker Compose（推荐）
+
+```bash
+docker compose up -d --build
+```
+
+- 应用端口：`3000`
+- 数据持久化：`ow-data`（SQLite）与 `ow-uploads`（上传图片）卷
+
+### PM2
+
+```bash
+cd server
+npm install --omit=dev
+npm i -g pm2
+pm2 start app.js --name overwatch-archive
+pm2 save
+```
+
+### Nginx 反向代理
+
+参考仓库根目录 `nginx.conf`：静态文件由 Nginx 托管，`/api` 与 `/uploads` 转发到 `127.0.0.1:3000`。
+
+## 前后端降级说明
+
+前端启动时会请求 `/api/heroes`、`/api/maps`、`/api/news`：
+
+- 后端可用：使用数据库数据（后台修改即时生效）
+- 后端不可用（例如直接用静态服务器打开）：自动回退到 `js/data.js` 本地数据，仅登录 / 收藏同步 / 评论不可用，页面展示不受影响
+
+## 说明
+
+本项目为课程设计性质的粉丝向作品，非官方站点。英雄与地图素材来自 OverFast 公共数据接口及暴雪官方影像资源，版权归原权利方所有，仅用于学习与展示。

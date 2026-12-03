@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css?v=4" />
+  <link rel="stylesheet" href="./css/app-fullstack.css?v=1" />
 </head>
 <body data-view="home">
   <div class="grain" aria-hidden="true"></div>
@@ -31,6 +32,7 @@
         <a href="#/about" data-nav="about">关于</a>
       </nav>
       <div class="nav-right">
+        <button class="auth-btn" id="authBtn" type="button">登录 / SIGN IN</button>
         <span class="nav-status"><i></i>ARCHIVE 2026</span>
         <button class="menu-btn" id="menuBtn" aria-label="打开菜单" aria-expanded="false">
           <span></span><span></span>
@@ -51,6 +53,7 @@
         <a href="#/lore"><span>04</span>世界观</a>
         <a href="#/news"><span>05</span>最新资讯</a>
         <a href="#/about"><span>06</span>关于本档</a>
+        <a href="#" id="menuAuthBtn"><span>07</span>登录 / 账号</a>
       </nav>
       <p class="menu-foot">OVERWATCH ARCHIVE — STAND TOGETHER</p>
     </div>
@@ -337,7 +340,7 @@
         </div>
         <div class="about-card">
           <p class="about-label">技术说明 / TECH</p>
-          <p>纯静态 HTML / CSS / JavaScript，基于 hash 路由实现独立视图切换与浏览器前进后退，无构建步骤，可直接部署到任意静态服务器。</p>
+          <p>前端 HTML / CSS / JavaScript + hash 路由；后端 Node.js + Express 提供 RESTful API，SQLite 持久化，JWT 认证与 bcrypt 密码加密，含后台内容管理与评论审核。前后端分离，接口不可用时自动回退本地数据。</p>
         </div>
         <div class="about-card">
           <p class="about-label">联系 / CONTACT</p>
@@ -408,6 +411,7 @@
 
   <script src="./js/data.js?v=4"></script>
   <script src="./js/full-data.js?v=2"></script>
-  <script src="./js/app.js?v=4"></script>
+  <script src="./js/api.js?v=1"></script>
+  <script src="./js/app.js?v=5"></script>
 </body>
 </html>

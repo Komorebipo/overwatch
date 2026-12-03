@@ -6,6 +6,7 @@
   'use strict';
 
   var D = window.OW;
+  var API = window.OWApi;
   var $ = function (s, c) { return (c || document).querySelector(s); };
   var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
 
@@ -33,13 +34,19 @@
   }
 
   var ROLE_ORDER = { tank: 0, damage: 1, support: 2 };
-  D.heroes.sort(function (a, b) {
-    return (ROLE_ORDER[a.role] - ROLE_ORDER[b.role]) || String(a.name).localeCompare(String(b.name), 'zh');
-  });
+  function sortHeroList() {
+    D.heroes.sort(function (a, b) {
+      return (ROLE_ORDER[a.role] - ROLE_ORDER[b.role]) || String(a.name).localeCompare(String(b.name), 'zh');
+    });
+  }
   var TYPE_ORDER = { escort: 0, hybrid: 1, control: 2, push: 3, flashpoint: 4, clash: 5, assault: 6 };
-  D.maps.sort(function (a, b) {
-    return (TYPE_ORDER[a.type] - TYPE_ORDER[b.type]) || String(a.name).localeCompare(String(b.name), 'zh');
-  });
+  function sortMapList() {
+    D.maps.sort(function (a, b) {
+      return (TYPE_ORDER[a.type] - TYPE_ORDER[b.type]) || String(a.name).localeCompare(String(b.name), 'zh');
+    });
+  }
+  sortHeroList();
+  sortMapList();
 
   /* 使用本地图片，保证部署后稳定加载 */
   D.heroes.forEach(function (h) {
@@ -75,6 +82,8 @@
 
   var state = { role: 'all', q: '', mapType: 'all' };
   var currentView = 'home';
+  var currentHeroId = null;
+  var authUser = API ? API.getUser() : null;
 
   var views = $$('.view');
   var navLinks = $$('.nav-links a');
@@ -148,6 +157,115 @@
   if (menuClose) menuClose.addEventListener('click', closeMenu);
   $$('.menu-links a').forEach(function (a) {
     a.addEventListener('click', closeMenu);
+  });
+
+  /* =========================================================
+     账号：登录 / 注册 / 用户面板
+     ========================================================= */
+  var authBtn = $('#authBtn');
+  var menuAuthBtn = $('#menuAuthBtn');
+
+  function renderAuthState() {
+    authUser = API ? API.getUser() : null;
+    if (authBtn) {
+      authBtn.textContent = authUser
+        ? (authUser.username + (authUser.role === 'admin' ? ' · ADMIN' : ''))
+        : '登录 / SIGN IN';
+      authBtn.classList.toggle('is-on', !!authUser);
+    }
+  }
+
+  function authModalHTML(mode) {
+    var isReg = mode === 'register';
+    return '<div class="auth">' +
+      '<p class="eyebrow"><span class="idx">ACCOUNT</span> <span class="sep">/</span> 账号系统</p>' +
+      '<h3 class="auth-title">' + (isReg ? '创建档案账号' : '登录档案') + '</h3>' +
+      '<div class="auth-tabs">' +
+        '<button type="button" class="' + (!isReg ? 'active' : '') + '" data-auth-mode="login">登录</button>' +
+        '<button type="button" class="' + (isReg ? 'active' : '') + '" data-auth-mode="register">注册</button>' +
+      '</div>' +
+      '<form class="auth-form" data-auth-form data-mode="' + (isReg ? 'register' : 'login') + '">' +
+        '<label>用户名<input name="username" autocomplete="username" required minlength="3" maxlength="20" placeholder="3-20 位字符" /></label>' +
+        '<label>密码<input name="password" type="password" autocomplete="' + (isReg ? 'new-password' : 'current-password') + '" required minlength="6" maxlength="64" placeholder="至少 6 位" /></label>' +
+        '<p class="auth-err" data-auth-err></p>' +
+        '<button class="btn-primary" type="submit">' + (isReg ? '注册并登录' : '登录') + '</button>' +
+      '</form>' +
+      '<p class="auth-note">课程设计演示账号：admin / admin123（管理员）</p>' +
+    '</div>';
+  }
+
+  function openAuthModal(mode) {
+    if (!API) {
+      window.alert('后端服务未启动，登录功能不可用。请先运行 npm start。');
+      return;
+    }
+    openModal(authModalHTML(mode || 'login'));
+  }
+
+  function openUserModal() {
+    if (!authUser) { openAuthModal('login'); return; }
+    var isAdmin = authUser.role === 'admin';
+    openModal('<div class="auth">' +
+      '<p class="eyebrow"><span class="idx">ACCOUNT</span> <span class="sep">/</span> 已登录</p>' +
+      '<h3 class="auth-title">' + escapeHTML(authUser.username) + '</h3>' +
+      '<p class="auth-role">' + (isAdmin ? '管理员 / ADMIN' : '普通用户 / USER') + '</p>' +
+      '<div class="auth-actions">' +
+        (isAdmin ? '<a class="btn-primary" href="./admin.html">进入后台管理</a>' : '') +
+        '<button type="button" class="btn-ghost" data-auth-logout>退出登录</button>' +
+      '</div>' +
+      '<p class="auth-note">收藏与评论已与数据库同步。</p>' +
+    '</div>');
+  }
+
+  function handleAuthEntry() {
+    closeMenu();
+    if (!API) { openAuthModal('login'); return; }
+    if (authUser) openUserModal(); else openAuthModal('login');
+  }
+
+  if (authBtn) authBtn.addEventListener('click', handleAuthEntry);
+  if (menuAuthBtn) menuAuthBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    handleAuthEntry();
+  });
+
+  modalBody.addEventListener('click', function (e) {
+    var tab = e.target.closest('[data-auth-mode]');
+    if (tab) { openAuthModal(tab.getAttribute('data-auth-mode')); return; }
+    if (e.target.closest('[data-auth-logout]')) {
+      if (API) API.logout();
+      authUser = null;
+      closeModal();
+      renderAuthState();
+      if (API) API.toast('已退出登录');
+    }
+  });
+
+  modalBody.addEventListener('submit', function (e) {
+    var form = e.target.closest('[data-auth-form]');
+    if (!form) return;
+    e.preventDefault();
+    var mode = form.getAttribute('data-mode');
+    var username = (form.querySelector('[name="username"]').value || '').trim();
+    var password = form.querySelector('[name="password"]').value || '';
+    var errEl = form.querySelector('[data-auth-err]');
+    var btn = form.querySelector('button[type="submit"]');
+    if (errEl) errEl.textContent = '';
+    if (btn) btn.disabled = true;
+
+    var action = mode === 'register' ? API.register(username, password) : API.login(username, password);
+    action.then(function (user) {
+      authUser = user;
+      closeModal();
+      renderAuthState();
+      API.toast(mode === 'register' ? '注册成功，已登录' : '欢迎回来，' + user.username);
+      syncFavoritesFromServer();
+      if (currentView === 'hero') route();
+    }).catch(function (err) {
+      if (errEl) errEl.textContent = err.message;
+    }).then(function () {
+      if (btn) btn.disabled = false;
+    });
   });
 
   /* =========================================================
@@ -255,10 +373,29 @@
   });
 
   function toggleFav(id) {
-    if (favs.has(id)) favs.delete(id); else favs.add(id);
+    var wasOn = favs.has(id);
+    if (wasOn) favs.delete(id); else favs.add(id);
     try { localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(favs))); } catch (e) {}
     renderRoleFilters();
     renderHeroes();
+
+    /* 已登录时同步到数据库 */
+    if (API && API.isLoggedIn()) {
+      var p = wasOn ? API.removeFavorite(id) : API.addFavorite(id);
+      p.catch(function (err) {
+        API.toast('收藏同步失败：' + err.message, 'error');
+      });
+    }
+  }
+
+  function syncFavoritesFromServer() {
+    if (!API || !API.isLoggedIn()) return;
+    API.getFavorites().then(function (ids) {
+      ids.forEach(function (id) { favs.add(id); });
+      try { localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(favs))); } catch (e) {}
+      renderRoleFilters();
+      renderHeroes();
+    }).catch(function () { /* 静默失败，保留本地收藏 */ });
   }
 
   function difficultyDots(n) {
@@ -332,9 +469,19 @@
         '<span class="voice-mark">“</span>' +
         '<div><p>' + h.voice + '</p><small>IN-GAME VOICE LINE</small></div>' +
       '</div></div>' +
-      '<div class="panel" data-panel="skins"><div class="skins">' + skins + '</div></div>';
+      '<div class="panel" data-panel="skins"><div class="skins">' + skins + '</div></div>' +
+      '<section class="comments" data-comments="' + h.id + '">' +
+        '<div class="comments-head">' +
+          '<h3>评论 / COMMENTS</h3>' +
+          '<span class="comments-count" data-comment-count>0</span>' +
+        '</div>' +
+        '<div class="comment-form" data-comment-form>' + commentFormHTML() + '</div>' +
+        '<div class="comment-list" data-comment-list>加载评论中…</div>' +
+      '</section>';
 
+    currentHeroId = h.id;
     document.title = h.name + ' · 守望先锋英雄档案';
+    loadComments(h.id);
     return true;
   }
 
@@ -356,6 +503,107 @@
     });
   }
   bindLightbox(heroDetail);
+
+  /* ---------------- 评论区 ---------------- */
+  function escapeHTML(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function commentFormHTML() {
+    if (!API) return '<p class="comment-hint">评论功能需要启动后端服务（npm start）。</p>';
+    if (!API.isLoggedIn()) {
+      return '<p class="comment-hint">登录后即可发表评论。<button class="btn-ghost" type="button" data-open-auth>登录 / 注册</button></p>';
+    }
+    return '<form class="comment-form-inner" data-comment-submit>' +
+      '<textarea name="content" rows="3" maxlength="500" placeholder="写下你对这位英雄的看法…（提交后需管理员审核）"></textarea>' +
+      '<div class="comment-form-foot"><span class="comment-msg" data-comment-msg></span><button class="btn-primary" type="submit">发表评论</button></div>' +
+      '</form>';
+  }
+
+  function commentItemHTML(c) {
+    var me = API && API.getUser();
+    var canDel = me && (me.id === c.userId || me.role === 'admin');
+    var pending = c.status !== 'approved';
+    return '<article class="comment">' +
+      '<div class="comment-meta">' +
+        '<b>' + escapeHTML(c.username) + '</b>' +
+        '<span>' + String(c.createdAt || '').slice(0, 16) + '</span>' +
+        (pending ? '<em class="comment-badge">审核中</em>' : '') +
+      '</div>' +
+      '<p class="comment-text">' + escapeHTML(c.content) + '</p>' +
+      '<div class="comment-actions">' +
+        '<button class="comment-like' + (c.likedByMe ? ' on' : '') + '" type="button" data-comment-like="' + c.id + '">♥ <span>' + (c.likes || 0) + '</span></button>' +
+        (canDel ? '<button class="comment-del" type="button" data-comment-del="' + c.id + '">删除</button>' : '') +
+      '</div>' +
+    '</article>';
+  }
+
+  function loadComments(heroId) {
+    var box = heroDetail.querySelector('[data-comments]');
+    if (!box || !API) return;
+    var list = box.querySelector('[data-comment-list]');
+    var countEl = box.querySelector('[data-comment-count]');
+    API.getComments(heroId).then(function (items) {
+      if (currentHeroId !== heroId) return;
+      if (countEl) countEl.textContent = items.length;
+      if (!items.length) {
+        list.innerHTML = '<p class="comment-empty">还没有评论，来写下第一条。</p>';
+        return;
+      }
+      list.innerHTML = items.map(commentItemHTML).join('');
+    }).catch(function () {
+      if (list) list.innerHTML = '<p class="comment-empty">评论加载失败。</p>';
+    });
+  }
+
+  heroDetail.addEventListener('click', function (e) {
+    var like = e.target.closest('[data-comment-like]');
+    if (like) {
+      if (!API) return;
+      if (!API.isLoggedIn()) { openAuthModal('login'); return; }
+      API.likeComment(like.getAttribute('data-comment-like'))
+        .then(function () { loadComments(currentHeroId); })
+        .catch(function (err) { API.toast(err.message, 'error'); });
+      return;
+    }
+    var del = e.target.closest('[data-comment-del]');
+    if (del) {
+      if (!API) return;
+      if (!window.confirm('确定删除这条评论？')) return;
+      API.deleteComment(del.getAttribute('data-comment-del'))
+        .then(function () { loadComments(currentHeroId); })
+        .catch(function (err) { API.toast(err.message, 'error'); });
+      return;
+    }
+    if (e.target.closest('[data-open-auth]')) {
+      if (!API.isLoggedIn()) openAuthModal('login');
+    }
+  });
+
+  heroDetail.addEventListener('submit', function (e) {
+    var form = e.target.closest('[data-comment-submit]');
+    if (!form) return;
+    e.preventDefault();
+    if (!API) return;
+    var ta = form.querySelector('textarea');
+    var msg = form.querySelector('[data-comment-msg]');
+    var content = (ta.value || '').trim();
+    if (!content) { if (msg) msg.textContent = '请输入评论内容'; return; }
+    var btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    API.postComment(currentHeroId, content).then(function () {
+      API.toast('评论已提交，等待管理员审核');
+      ta.value = '';
+      if (msg) msg.textContent = '';
+      loadComments(currentHeroId);
+    }).catch(function (err) {
+      if (msg) msg.textContent = err.message;
+    }).then(function () {
+      if (btn) btn.disabled = false;
+    });
+  });
 
   /* =========================================================
      地图
@@ -460,15 +708,17 @@
   }).join('');
 
   var newsList = $('#newsList');
-  var sortedNews = D.news.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-  newsList.innerHTML = sortedNews.map(function (n) {
-    return '<button class="news-item" data-news="' + n.date + '">' +
-      '<span class="news-date">' + n.date.replace(/-/g, '.') + '</span>' +
-      '<span class="news-cat">' + n.cat + '</span>' +
-      '<span class="news-title">' + n.title + '</span>' +
-      '<span class="news-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>' +
-    '</button>';
-  }).join('');
+  function renderNews() {
+    var sortedNews = D.news.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    newsList.innerHTML = sortedNews.map(function (n, i) {
+      return '<button class="news-item" data-news="' + n.date + '" data-news-idx="' + i + '">' +
+        '<span class="news-date">' + String(n.date).replace(/-/g, '.') + '</span>' +
+        '<span class="news-cat">' + n.cat + '</span>' +
+        '<span class="news-title">' + n.title + '</span>' +
+        '<span class="news-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>' +
+      '</button>';
+    }).join('');
+  }
 
   newsList.addEventListener('click', function (e) {
     var item = e.target.closest('[data-news]');
@@ -694,11 +944,94 @@
   });
 
   /* =========================================================
+     后端数据接入（失败自动回退本地 data.js）
+     ========================================================= */
+  function applyServerData(payload) {
+    var changed = false;
+
+    if (payload.heroes && payload.heroes.length) {
+      D.heroes = payload.heroes.map(function (h) {
+        return {
+          id: h.id,
+          name: h.name,
+          en: h.en || '',
+          role: h.role,
+          origin: h.origin || '',
+          difficulty: h.difficulty || 1,
+          tagline: h.tagline || '',
+          bio: h.bio || '',
+          story: h.story || '',
+          voice: h.voice || '',
+          palette: Array.isArray(h.palette) ? h.palette : ['#3d6fb8', '#f99e1a'],
+          skills: Array.isArray(h.skills) ? h.skills : []
+        };
+      });
+      D.art.heroes = {};
+      payload.heroes.forEach(function (h) {
+        D.art.heroes[h.id] = h.art || ('./assets/heroes/' + h.id + '.jpg');
+      });
+      sortHeroList();
+      changed = true;
+    }
+
+    if (payload.maps && payload.maps.length) {
+      D.maps = payload.maps.map(function (m) {
+        return {
+          id: m.id,
+          name: m.name,
+          en: m.en || '',
+          type: m.type,
+          location: m.location || '',
+          desc: m.desc || '',
+          tips: Array.isArray(m.tips) ? m.tips : []
+        };
+      });
+      D.art.maps = {};
+      payload.maps.forEach(function (m) {
+        D.art.maps[m.id] = m.art || '';
+      });
+      sortMapList();
+      changed = true;
+    }
+
+    if (payload.news && payload.news.length) {
+      D.news = payload.news.map(function (n) {
+        return { date: n.date, cat: n.cat, title: n.title, excerpt: n.excerpt, body: n.body };
+      });
+      renderNews();
+    }
+
+    if (!changed) return;
+
+    STAT_COUNT.heroes = D.heroes.length;
+    STAT_COUNT.maps = D.maps.length;
+    $$('[data-stat]').forEach(function (el) {
+      var k = el.getAttribute('data-stat');
+      if (STAT_COUNT[k] != null) el.setAttribute('data-count', STAT_COUNT[k]);
+    });
+
+    renderRoleFilters();
+    renderHeroes();
+    renderMapFilters();
+    renderMaps();
+    if (currentView === 'hero' || currentView === 'map') route();
+  }
+
+  /* =========================================================
      初始化
      ========================================================= */
   renderRoleFilters();
   renderHeroes();
   renderMapFilters();
   renderMaps();
+  renderNews();
+  renderAuthState();
   route();
+
+  if (API) {
+    API.onAuthChange(renderAuthState);
+    API.hydrate().then(function (payload) {
+      if (payload) applyServerData(payload);
+    });
+  }
 })();

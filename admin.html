@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>后台管理 · 守望先锋英雄档案</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5l9 11-9 11-9-11z' fill='none' stroke='%23f99e1a' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css?v=4" />
+  <link rel="stylesheet" href="./css/app-fullstack.css?v=1" />
+  <link rel="stylesheet" href="./css/admin.css?v=1" />
+</head>
+<body class="admin-body">
+
+  <!-- 登录 -->
+  <div class="admin-login" id="loginScreen">
+    <form class="admin-login-card" id="loginForm">
+      <p class="eyebrow"><span class="idx">ADMIN</span> <span class="sep">/</span> 后台管理</p>
+      <h1>ARCHIVE CONSOLE</h1>
+      <p class="admin-sub">守望先锋英雄档案 · 内容管理系统</p>
+      <label>用户名<input name="username" value="admin" autocomplete="username" required /></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" required /></label>
+      <p class="admin-err" id="loginErr"></p>
+      <button class="btn-primary" type="submit">登录后台</button>
+      <a class="admin-back" href="./index.html">← 返回站点</a>
+    </form>
+  </div>
+
+  <!-- 后台外壳 -->
+  <div class="admin-shell" id="adminShell" hidden>
+    <aside class="admin-side">
+      <div class="admin-brand">
+        <span class="admin-logo">OW</span>
+        <div><b>ARCHIVE</b><small>ADMIN CONSOLE</small></div>
+      </div>
+      <nav class="admin-nav" id="adminNav">
+        <button data-section="dashboard" class="active">概览<small>DASHBOARD</small></button>
+        <button data-section="heroes">英雄<small>HEROES</small></button>
+        <button data-section="maps">地图<small>MAPS</small></button>
+        <button data-section="news">资讯<small>NEWS</small></button>
+        <button data-section="comments">评论<small>COMMENTS</small></button>
+        <button data-section="users">用户<small>USERS</small></button>
+      </nav>
+      <div class="admin-side-foot">
+        <a href="./index.html">← 返回站点</a>
+        <button type="button" id="logoutBtn">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-top">
+        <div>
+          <p class="eyebrow" id="sectionEyebrow">DASHBOARD</p>
+          <h1 id="sectionTitle">数据概览</h1>
+        </div>
+        <div class="admin-user" id="adminUser">admin</div>
+      </header>
+
+      <!-- 概览 -->
+      <section class="admin-panel" data-panel="dashboard">
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="admin-tips">
+          <div class="admin-tip"><b>接口</b><span>GET /api/heroes · /api/maps · /api/news</span></div>
+          <div class="admin-tip"><b>认证</b><span>JWT Bearer Token · bcrypt 密码加密</span></div>
+          <div class="admin-tip"><b>数据库</b><span>SQLite（users / heroes / maps / news / favorites / comments / likes）</span></div>
+        </div>
+      </section>
+
+      <!-- 英雄 -->
+      <section class="admin-panel" data-panel="heroes" hidden>
+        <div class="panel-bar">
+          <input id="heroFilter" class="admin-search" type="search" placeholder="搜索英雄 ID / 名称" />
+          <button class="btn-primary" type="button" data-add="hero">+ 新增英雄</button>
+        </div>
+        <div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>封面</th><th>ID</th><th>名称</th><th>职责</th><th>难度</th><th>操作</th></tr></thead>
+          <tbody id="heroTable"></tbody>
+        </table></div>
+      </section>
+
+      <!-- 地图 -->
+      <section class="admin-panel" data-panel="maps" hidden>
+        <div class="panel-bar">
+          <input id="mapFilter" class="admin-search" type="search" placeholder="搜索地图 ID / 名称" />
+          <button class="btn-primary" type="button" data-add="map">+ 新增地图</button>
+        </div>
+        <div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>封面</th><th>ID</th><th>名称</th><th>类型</th><th>地区</th><th>操作</th></tr></thead>
+          <tbody id="mapTable"></tbody>
+        </table></div>
+      </section>
+
+      <!-- 资讯 -->
+      <section class="admin-panel" data-panel="news" hidden>
+        <div class="panel-bar">
+          <span class="panel-note">按日期倒序展示</span>
+          <button class="btn-primary" type="button" data-add="news">+ 发布资讯</button>
+        </div>
+        <div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>日期</th><th>分类</th><th>标题</th><th>摘要</th><th>操作</th></tr></thead>
+          <tbody id="newsTable"></tbody>
+        </table></div>
+      </section>
+
+      <!-- 评论 -->
+      <section class="admin-panel" data-panel="comments" hidden>
+        <div class="panel-bar">
+          <select id="commentFilter" class="admin-search">
+            <option value="all">全部状态</option>
+            <option value="pending">待审核</option>
+            <option value="approved">已通过</option>
+            <option value="rejected">已拒绝</option>
+          </select>
+          <span class="panel-note">新评论默认进入待审核队列</span>
+        </div>
+        <div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>时间</th><th>用户</th><th>英雄</th><th>内容</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="commentTable"></tbody>
+        </table></div>
+      </section>
+
+      <!-- 用户 -->
+      <section class="admin-panel" data-panel="users" hidden>
+        <div class="panel-bar">
+          <span class="panel-note">管理员可调整角色或删除账号（不能操作自己）</span>
+        </div>
+        <div class="table-wrap"><table class="admin-table">
+          <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>收藏</th><th>评论</th><th>注册时间</th><th>操作</th></tr></thead>
+          <tbody id="userTable"></tbody>
+        </table></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 编辑弹窗 -->
+  <div class="admin-modal" id="adminModal" hidden>
+    <div class="admin-modal-backdrop" data-modal-close></div>
+    <div class="admin-modal-panel">
+      <button class="admin-modal-close" type="button" data-modal-close>CLOSE</button>
+      <h2 id="modalTitle">编辑</h2>
+      <form id="modalForm" class="admin-form"></form>
+    </div>
+  </div>
+
+  <script src="./js/api.js?v=1"></script>
+  <script src="./js/admin.js?v=1"></script>
+</body>
+</html>

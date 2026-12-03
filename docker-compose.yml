@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    container_name: overwatch-archive
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=${JWT_SECRET:-overwatch_archive_dev_secret_change_me}
+      - DB_FILE=/app/server/data/ow.db
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      - CORS_ORIGIN=*
+    volumes:
+      - ow-data:/app/server/data
+      - ow-uploads:/app/server/uploads
+
+volumes:
+  ow-data:
+  ow-uploads:
